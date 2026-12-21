@@ -1,0 +1,115 @@
+buildscript {
+  repositories {
+    mavenCentral()
+    maven { url 'https://s01.oss.sonatype.org' }
+    gradlePluginPortal()
+    mavenLocal()
+    google()
+    maven { url 'https://oss.sonatype.org/content/repositories/snapshots/' }
+    maven { url 'https://s01.oss.sonatype.org/content/repositories/snapshots/' }
+  }
+  dependencies {
+
+  }
+}
+
+plugins {
+  id 'java'  // Apply Java plugin
+}
+
+version '1.0'
+
+allprojects {
+  apply plugin: 'eclipse'
+  apply plugin: 'idea'
+
+  repositories {
+    mavenCentral()  // Ensure Maven Central is included for dependencies
+    jcenter()
+    maven { url 'https://jitpack.io' }  // If needed for additional dependencies
+  }
+
+  // This allows you to "Build and run using IntelliJ IDEA", an option in IDEA's Settings.
+  idea {
+    module {
+      outputDir file('build/classes/java/main')
+      testOutputDir file('build/classes/java/test')
+    }
+  }
+}
+
+configure(subprojects) {
+  apply plugin: 'java-library'
+  sourceCompatibility = 8
+
+  // From https://lyze.dev/2021/04/29/libGDX-Internal-Assets-List/
+  // The article can be helpful when using assets.txt in your project.
+  tasks.register('generateAssetList') {
+    inputs.dir("${project.rootDir}/assets/")
+    // projectFolder/assets
+    File assetsFolder = new File("${project.rootDir}/assets/")
+    // projectFolder/assets/assets.txt
+    File assetsFile = new File(assetsFolder, "assets.txt")
+    // delete that file in case we've already created it
+    assetsFile.delete()
+
+    // iterate through all files inside that folder
+    // convert it to a relative path
+    // and append it to the file assets.txt
+    fileTree(assetsFolder).collect { assetsFolder.relativePath(it) }.sort().each {
+      assetsFile.append(it + "\n")
+    }
+  }
+  processResources.dependsOn 'generateAssetList'
+
+  compileJava {
+    options.incremental = true
+  }
+}
+
+subprojects {
+  apply plugin: 'java'
+
+  version = "$projectVersion"
+  ext.appName = 'Killing the Princess Saving the Dragons'
+  repositories {
+    mavenCentral()
+    maven { url 'https://s01.oss.sonatype.org' }
+    // You may want to remove the following line if you have errors downloading dependencies.
+    mavenLocal()
+    maven { url 'https://oss.sonatype.org/content/repositories/snapshots/' }
+    maven { url 'https://s01.oss.sonatype.org/content/repositories/snapshots/' }
+    maven { url 'https://jitpack.io' }
+  }
+  dependencies {
+    // Näiteks kryoneti lisamine (mida ilmselt lisate oma serverisse):
+    implementation 'com.github.crykn:kryonet:2.22.8'
+    implementation 'com.esotericsoftware:kryo:5.4.0'
+
+    // Kui midagi on vaja testide jooksutamiseks, siis see on defineeritud nii
+    // Kuna test frameworki pole mujal vaja, siis on see siin
+    testImplementation 'org.junit.jupiter:junit-jupiter-api:5.8.1'
+    testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.8.1'
+
+  }
+}
+
+eclipse.project.name = 'Killing the Princess Saving the Dragons' + '-parent'
+
+repositories {
+  mavenCentral()  // Maven Central repository
+  jcenter()       // JCenter (deprecated but still used by some projects)
+  maven { url 'https://jitpack.io' }  // Add JitPack repository
+}
+
+dependencies {
+  // Näiteks kryoneti lisamine (mida ilmselt lisate oma serverisse):
+  implementation 'com.github.crykn:kryonet:2.22.8'
+  implementation 'com.esotericsoftware:kryo:5.4.0'
+
+  // Kui midagi on vaja testide jooksutamiseks, siis see on defineeritud nii
+  // Kuna test frameworki pole mujal vaja, siis on see siin
+  testImplementation 'org.junit.jupiter:junit-jupiter-api:5.8.1'
+  testRuntimeOnly 'org.junit.jupiter:junit-jupiter-engine:5.8.1'
+
+}

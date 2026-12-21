@@ -1,0 +1,55 @@
+apply plugin: 'application'
+
+java.sourceCompatibility = JavaVersion.VERSION_1_8
+java.targetCompatibility = JavaVersion.VERSION_1_8
+
+if (JavaVersion.current().isJava9Compatible()) {
+  compileJava.options.release.set(8)
+}
+
+application {
+  mainClass = 'ee.taltech.iti0301.game.server.ServerLauncher'  // Fully qualified main class
+}
+
+eclipse.project.name = appName + '-server'
+
+dependencies {
+  implementation 'com.github.crykn:kryonet:2.22.8'  // Kryonet dependency
+  implementation 'com.esotericsoftware:kryo:5.4.0'  // Kryo dependency (for serialization)
+  implementation 'ch.qos.logback:logback-classic:1.2.6'  // Logback for logging
+  implementation 'com.google.code.gson:gson:2.8.8'  // Gson for JSON handling
+  implementation project(':core')
+  testImplementation 'junit:junit:4.13.2'  // JUnit for unit testing
+}
+
+jar {
+  archiveBaseName.set(appName)
+  duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+  dependsOn configurations.runtimeClasspath
+  from {
+    configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) }
+  }
+  exclude('META-INF/INDEX.LIST', 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA')
+
+  dependencies {
+    exclude('META-INF/INDEX.LIST', 'META-INF/maven/**')
+  }
+
+  manifest {
+    attributes 'Main-Class': application.mainClass  // Uses the new mainClass
+  }
+
+  doLast {
+    file(archiveFile).setExecutable(true, false)
+  }
+}
+
+// Equivalent to the jar task; here for compatibility with gdx-setup.
+task dist(dependsOn: [jar]) {
+}
+
+repositories {
+  mavenCentral()
+  jcenter()
+  maven { url 'https://jitpack.io' }
+}
